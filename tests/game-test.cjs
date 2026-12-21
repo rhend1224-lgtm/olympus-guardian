@@ -7,10 +7,11 @@ class El {
  get innerHTML(){return this.html;}
  append(...x){this.children.push(...x)} appendChild(x){this.append(x);return x}
  replaceChildren(...x){this.children=x}
+ setPointerCapture(){}
  querySelector(sel){if(!this.map.has(sel))this.map.set(sel,new El());return this.map.get(sel)}
  addEventListener(ev,fn){this.events[ev]=fn}
  getContext(){return canvasCtx}
- getBoundingClientRect(){return {width:960,height:540}}
+ getBoundingClientRect(){return {left:0,top:0,width:960,height:540}}
 }
 class ElProxy extends El{constructor(s){super();this.html=s}}
 const canvasCtx=new Proxy({}, {get:(o,k)=> (k==='createLinearGradient'||k==='createRadialGradient')?()=>({addColorStop(){}}):()=>{},set:()=>true});
@@ -27,6 +28,20 @@ e("story(0);beginStage(0,false);draw(.016);");
 assert.equal(e("mode"),"battle");assert.equal(e("boss"),null);assert.equal(e("enemy.length"),2);
 e("keys.right=true;for(let i=0;i<50;i++)update(.02);keys.right=false;");
 assert(e("px>350"));
+// Simulate independent touch events and an analog stick with a 100 px base.
+const joy=elements.get("joystick");
+joy.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100});
+const touch=(x,y,id=7)=>({clientX:x,clientY:y,pointerId:id,preventDefault(){}});
+const p0=e("px");joy.events.pointerdown(touch(82,50));assert(e("stickX")>.99);e("update(.03)");assert(e("px")>p0);
+joy.events.pointermove(touch(66,50));assert(e("stickX")>.1&&e("stickX")<.9);
+joy.events.pointermove(touch(18,50,8));assert(e("stickX")>0); // another finger cannot steal stick
+joy.events.pointermove(touch(18,50));assert(e("stickX")<-.99);
+e("keys.attack=true;update(.03);keys.attack=false"); // attack while moving
+joy.events.pointercancel(touch(18,50));assert.equal(e("stickX"),0);
+joy.events.pointerdown(touch(82,50));e("clearKeys()");assert.equal(e("stickPointer"),null);
+e("facing=1;keys.dash=true;");
+const d0=e("px");e("update(.03)");assert(e("px")-d0>20);assert(e("dashCd")>0);let h0=e("hp");e("hurt(10)");assert.equal(e("hp"),h0);
+e("dashTime=0;dashCd=0;");
 e("px=enemy[0].x-60; facing=1; cd=0; attack(); cd=0;attack(); cd=0;attack()");
 assert(e("saved.xp>0"));
 e("enemy.filter(x=>!x.dead).forEach(x=>hit(x,999));update(.016)");
@@ -46,6 +61,8 @@ e('$("overlay").firstElementChild.querySelector(".answers").children')[second].e
 assert.equal(e("stage()"),1);
 e("reward(0); resumeCheckpoint(1)");
 assert.equal(e("checkpoint"),2);assert(e("boss!==null"));
+e("px=2450;py=G;let goldBefore=saved.gold;tryChest();");assert(e("saved.relics.includes(0)"));assert.equal(e("saved.gold-goldBefore"),50);e("tryChest()");assert.equal(e("saved.gold-goldBefore"),50);
+e("combo=0;comboTime=0;let dummy=addEnemy(500,0);dummy.hp=dummy.max=1000;for(let i=0;i<5;i++)hit(dummy,10);");assert.equal(e("combo"),5);assert.equal(e("dummy.hp"),947.5);assert(e("saved.bestCombo>=5"));e("hurt(1)");assert.equal(e("combo"),0);
 e("px=600;guard=0;magicCd=0;magic();draw(.016)");
 assert(e("magicCd>0"));
 e("keys.jump=true;update(.02);keys.jump=false;update(.1)");
@@ -59,4 +76,4 @@ assert.equal(e("mode"),"win");
 assert(JSON.parse(store["olympus.guardian.v1"]).correct.length===2);
 e("home();map();beginStage(0,true);enemy.forEach(x=>hit(x,999));update(.016)");
 assert.equal(e("mode"),"battle");assert.equal(e("hunt"),true);
-console.log("PASS: 5 stories/10 questions, battle first, two checkpoint quizzes, incorrect retry, awaken after 2 distinct answers, combat resumes, boss lock, free hunt, progress.");
+console.log("PASS: analog joystick direction/speed/release, simultaneous movement+attack, dash immunity, 5-hit bonus, one-time chest reward, 5 stories/10 questions, battle first, two checkpoint quizzes, incorrect retry, awaken after 2 distinct answers, combat resumes, boss lock, free hunt, progress.");
