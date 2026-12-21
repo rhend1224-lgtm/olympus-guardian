@@ -27,9 +27,17 @@ jobs:
       - name: Verify APK signature
         run: "${ANDROID_HOME}/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk"
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk OlympusGuardian-v0.1.2.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk OlympusGuardian-v0.1.3-ci-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: OlympusGuardian-v0.1.2
-          path: OlympusGuardian-v0.1.2.apk
+          name: OlympusGuardian-v0.1.3-ci-debug
+          path: OlympusGuardian-v0.1.3-ci-debug.apk
           retention-days: 30
+      - name: Copy signing tool for local private signing
+        run: cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" apksigner.jar
+      - name: Upload signing tool for local private signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apksigner-tool
+          path: apksigner.jar
+          retention-days: 1

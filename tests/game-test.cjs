@@ -2,7 +2,7 @@
 const vm=require("node:vm"), fs=require("node:fs"), path=require("node:path"), assert=require("node:assert/strict");
 const root=path.join(__dirname,"../app/src/main/assets");
 class El {
- constructor(){this.children=[];this.style={};this.hidden=false;this.innerText="";this.textContent="";this.disabled=false;this.classList={add(){},toggle(){}};this.map=new Map();this.events={};this.firstElementChild=null;}
+ constructor(){this.children=[];this.style={setProperty(k,v){this[k]=v}};this.hidden=false;this.innerText="";this.textContent="";this.disabled=false;this.classList={add(){},toggle(){}};this.map=new Map();this.events={};this.firstElementChild=null;}
  set innerHTML(str){this.html=str;this.firstElementChild=new ElProxy(str);}
  get innerHTML(){return this.html;}
  append(...x){this.children.push(...x)} appendChild(x){this.append(x);return x}
@@ -24,7 +24,17 @@ const e=s=>vm.runInContext(s,sand);
 assert.equal(e("EPISODES.length"),5);
 assert.equal(e("EPISODES.reduce((a,b)=>a+b.q.length,0)"),10);
 assert.equal(e("EPISODES.every(e=>e.q.every(q=>q.a.length===4&&q.why&&q.hint&&q.correct>=0&&q.correct<4))"),true);
+assert.equal(e("saved.stickSize"),100);
+assert.equal(e("normalizeStickSize(20)"),75);assert.equal(e("normalizeStickSize(999)"),160);
+e("controlSettings()");assert.equal(e("mode"),"settings");
+let settingsCard=elements.get("overlay").firstElementChild;
+let slider=settingsCard.querySelector("#stickSizeRange");slider.value="145";slider.events.input();
+assert.equal(e("saved.stickSize"),145);assert.equal(elements.get("joystick").style["--stick-scale"],"1.45");
+assert.equal(settingsCard.querySelector("#stickPreview").style["--stick-scale"],"1.45");
+assert.equal(JSON.parse(store["olympus.guardian.v1"]).stickSize,145);
+e("closeSettings()");assert.equal(e("mode"),"home");
 e("story(0);beginStage(0,false);draw(.016);");
+e("controlSettings()");assert.equal(e("mode"),"settings");const pauseX=e("px"), pauseHP=e("hp"), pauseEnemies=e("enemy.length");e("update(.5)");assert.equal(e("px"),pauseX);assert.equal(e("hp"),pauseHP);e("closeSettings()");assert.equal(e("mode"),"battle");assert.equal(e("enemy.length"),pauseEnemies);assert.equal(e("saved.stickSize"),145);
 assert.equal(e("mode"),"battle");assert.equal(e("boss"),null);assert.equal(e("enemy.length"),2);
 e("keys.right=true;for(let i=0;i<50;i++)update(.02);keys.right=false;");
 assert(e("px>350"));
@@ -76,4 +86,4 @@ assert.equal(e("mode"),"win");
 assert(JSON.parse(store["olympus.guardian.v1"]).correct.length===2);
 e("home();map();beginStage(0,true);enemy.forEach(x=>hit(x,999));update(.016)");
 assert.equal(e("mode"),"battle");assert.equal(e("hunt"),true);
-console.log("PASS: analog joystick direction/speed/release, simultaneous movement+attack, dash immunity, 5-hit bonus, one-time chest reward, 5 stories/10 questions, battle first, two checkpoint quizzes, incorrect retry, awaken after 2 distinct answers, combat resumes, boss lock, free hunt, progress.");
+console.log("PASS: joystick size preview, clamp, saved preference, pause/resume, analog joystick direction/speed/release, simultaneous movement+attack, dash immunity, 5-hit bonus, one-time chest reward, 5 stories/10 questions, battle first, two checkpoint quizzes, incorrect retry, awaken after 2 distinct answers, combat resumes, boss lock, free hunt, progress.");

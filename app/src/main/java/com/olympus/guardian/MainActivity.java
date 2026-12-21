@@ -92,6 +92,6 @@ public class MainActivity extends Activity {
  }
  @Override protected void onPause(){super.onPause();if(tts!=null)tts.stop();if(web!=null)web.onPause();}
  @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();hideBars();}
- @Override public void onBackPressed(){if(web!=null)web.evaluateJavascript("home()",null);else super.onBackPressed();}
+ @Override public void onBackPressed(){if(web!=null)web.evaluateJavascript("backAction()",null);else super.onBackPressed();}
  @Override protected void onDestroy(){if(tts!=null){tts.stop();tts.shutdown();}if(web!=null){web.removeJavascriptInterface("OlympusVoice");web.destroy();}super.onDestroy();}
 }
