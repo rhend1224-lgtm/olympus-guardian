@@ -26,6 +26,34 @@
 .stick-preview-container{display:grid;place-items:center;min-height:min(210px,49vh);border:1px solid #8eb1d259;background:#14243a96;border-radius:15px;padding:7px}
 .stick-preview-container .joystick{pointer-events:none}
 @media(orientation:portrait){.control-settings{grid-template-columns:1fr}.stick-preview-container{min-height:160px}}
+
+/* Freeform control layout: all positions are normalized to the play area below the HUD. */
+#controls{position:absolute;inset:max(66px,18vh) 0 0 0;display:block;pointer-events:none}
+#controls .action-grid{display:contents}
+#controls .joystick,#controls .touch{position:absolute;left:clamp(var(--half),var(--pos-x),calc(100% - var(--half)));top:clamp(var(--half),var(--pos-y),calc(100% - var(--half)));transform:translate(-50%,-50%);pointer-events:auto}
+#controls .joystick{--half:calc(var(--stick-size)/2)}
+#controls .touch{--button-size:clamp(32px,calc(clamp(43px,12vh,63px) * var(--control-scale,1)),104px);--half:calc(var(--button-size)/2);width:var(--button-size);height:var(--button-size);min-width:0;font-size:clamp(13px,calc(18px * var(--control-scale,1)),24px)}
+#controls .touch.attack{transform:translate(-50%,-50%);box-shadow:0 0 10px #ffda8b55,0 4px 0 #563b27}
+#controls .touch:active{transform:translate(-50%,-50%) scale(.94)}
+#controls .touch small{font-size:clamp(8px,calc(10px * var(--control-scale,1)),12px);max-width:95%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.layout-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.72fr);gap:12px;align-items:start}
+.layout-preview{position:relative;width:100%;height:clamp(140px,34vh,230px);border:1px solid #a4c4e477;border-radius:12px;background:linear-gradient(150deg,#35627e,#142840);overflow:hidden;touch-action:none}
+.layout-preview:before{content:"전투 조작 영역";position:absolute;top:6px;left:8px;color:#d5e6f5;font-size:10px;pointer-events:none}
+.preview-control{--preview-size:clamp(24px,calc(36px * var(--control-scale)),58px);--half:calc(var(--preview-size)/2);position:absolute;left:clamp(var(--half),var(--pos-x),calc(100% - var(--half)));top:clamp(var(--half),var(--pos-y),calc(100% - var(--half)));transform:translate(-50%,-50%);width:var(--preview-size);height:var(--preview-size);border-radius:50%;background:#2e5474;border:1px solid #a7d9f8;color:white;box-shadow:none;font-size:11px;padding:0;display:grid;place-content:center;touch-action:none;line-height:1.15;text-align:center}
+.preview-control[data-control=joystick]{--preview-size:clamp(38px,calc(62px * var(--control-scale)),98px);background:radial-gradient(circle,#8bb7d8 0 21%,#254563 24% 67%,#789dbb 68%)}
+.preview-control:active{transform:translate(-50%,-50%)}
+.preview-control.selected{outline:3px solid #ffe0a0;z-index:3}
+.preview-control.off{opacity:.4;border:2px dashed #d6e4f2}
+.layout-options label{display:flex;align-items:center;justify-content:space-between;margin:6px 0;color:#f0d39a;font-size:13px;font-weight:700}
+.layout-options input[type=range]{width:100%;accent-color:#e3bb6c;height:22px;touch-action:pan-x;cursor:pointer}
+.layout-options select{width:100%;background:#132640;color:#fff;border:1px solid #9bb3cf;padding:6px;border-radius:6px}
+.layout-options input[type=checkbox]{width:20px;height:20px;accent-color:#e3bb6c}
+.hero-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px}
+.hero-card{display:flex;flex-direction:column;align-items:center;background:linear-gradient(#254663,#14243c);color:#fff;border:1px solid #9db9d3;box-shadow:none;padding:6px;min-height:126px}
+.hero-card .portrait{height:88px;width:100%;max-height:88px;object-fit:contain}
+.hero-card strong{font-size:14px;color:#ffe1a1}.hero-card small{font-size:10px;font-weight:500;line-height:1.4}
+.hero-card.active{border:2px solid #f9d681}
+@media(orientation:portrait){.layout-editor{grid-template-columns:1fr}.layout-preview{height:180px}#controls{top:80px}}
 </style></head>
 <body><div id="app">
 <canvas id="field" aria-label="올림푸스 횡스크롤 모험"></canvas>
@@ -33,6 +61,6 @@
 <div id="bossbar" hidden><span id="bossName"></span><div class="bar"><i id="bossFill"></i></div></div><div id="message" aria-live="polite"></div>
 <div id="comboDisplay" hidden></div>
 <div id="controls" hidden><div id="joystick" class="joystick" role="group" aria-label="가상 조이스틱: 좌우로 밀어 이동"><div id="stickKnob" class="stick-knob"></div></div>
-<div class="action-grid"><button class="touch" data-key="jump">↑<small>점프</small></button><button class="touch magic" id="skill" data-key="skill">⚡<small>번개</small></button><button class="touch magic" id="ultimate" data-key="ultimate">🌩<small>필살기</small></button><button class="touch dash" id="dash" data-key="dash">»<small>회피</small></button><button class="touch attack" data-key="attack">✦<small>공격</small></button><button class="touch magic" id="shield" data-key="guard">⬡<small>방패</small></button></div></div>
+<div class="action-grid"><button class="touch" id="jump" data-key="jump">↑<small>점프</small></button><button class="touch magic" id="skill" data-key="skill">⚡<small>번개</small></button><button class="touch magic" id="ultimate" data-key="ultimate">🌩<small>필살기</small></button><button class="touch dash" id="dash" data-key="dash">»<small>회피</small></button><button class="touch attack" id="attack" data-key="attack">✦<small>공격</small></button><button class="touch magic" id="shield" data-key="guard">⬡<small>방패</small></button></div></div>
 <div id="overlay"></div></div>
-<script src="story.js"></script><script src="game.js"></script></body></html>
+<script src="story.js"></script><script src="roster.js"></script><script src="game.js"></script></body></html>
